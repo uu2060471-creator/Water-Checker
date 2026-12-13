@@ -1,3 +1,4 @@
+// Inlines the compiled app and styles into www/index.html and copies vendored libraries (works offline).
 import fs from 'fs';
 const read = f => fs.readFileSync(f, 'utf8');
 const eng = read('build/engine.js'), app = read('build/app.js'), css = read('styles.css');
@@ -7,7 +8,8 @@ for (const f of ['react.js', 'react-dom.js', 'pdf-lib.min.js']) fs.copyFileSync(
 const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#062E48"><title>AquaCheck AI</title>
+<meta name="theme-color" content="#062E48"><title>Water Checker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap">
 <style>:root{color-scheme:light}body{margin:0;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}img{max-width:100%}
 ${css}</style></head><body>
@@ -16,4 +18,4 @@ ${css}</style></head><body>
 <script>${eng}</script>
 <script>${app}</script>
 </body></html>`;
-fs.writeFileSync('www/index.html', html);
+fs.writeFileSync('www/index.html', html); console.log('www/index.html', html.length, 'bytes');

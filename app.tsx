@@ -1,5 +1,5 @@
 /* =====================================================================
-   AquaCheck AI — UI layer (React). Domain logic lives in engine.ts.
+   Water Checker — UI layer (React). Domain logic lives in engine.ts.
    ===================================================================== */
 declare const React: any;
 declare const ReactDOM: any;
@@ -174,7 +174,7 @@ function LineChart({ data, k, band, height = 180, highlightId }: { data: Sample[
 // ---------- Hero illustration ----------
 function HeroArt({ connected }: { connected: boolean }) {
   return (
-    <svg className="hero-art" viewBox="0 0 320 220" role="img" aria-label="AquaCheck sensor probe in a water beaker, linked to a phone over Bluetooth">
+    <svg className="hero-art" viewBox="0 0 320 220" role="img" aria-label="Water Checker sensor probe in a water beaker, linked to a phone over Bluetooth">
       <defs>
         <linearGradient id="wat" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#5FE3E0" stopOpacity=".95" /><stop offset="1" stopColor="#0A6FA8" stopOpacity=".95" /></linearGradient>
         <linearGradient id="glassg" x1="0" x2="1"><stop offset="0" stopColor="#fff" stopOpacity=".35" /><stop offset="1" stopColor="#fff" stopOpacity=".08" /></linearGradient>
@@ -204,7 +204,7 @@ function HeroArt({ connected }: { connected: boolean }) {
         <rect width="98" height="188" rx="18" fill="#0B2333" />
         <rect x="6" y="6" width="86" height="176" rx="13" fill="#F4FAFC" />
         <rect x="36" y="11" width="26" height="5" rx="2.5" fill="#0B2333" />
-        <text x="14" y="36" fontSize="8" fill="#557083" fontFamily="var(--body)">AquaCheck AI</text>
+        <text x="14" y="36" fontSize="8" fill="#557083" fontFamily="var(--body)">Water Checker</text>
         <path d="M22 78a27 27 0 0 1 54 0" fill="none" stroke="#D6E5EC" strokeWidth="7" strokeLinecap="round" />
         <path className="ph-arc" d="M22 78a27 27 0 0 1 44-21" fill="none" stroke="#13B5B1" strokeWidth="7" strokeLinecap="round" />
         <text x="49" y="76" fontSize="13" textAnchor="middle" fontWeight="700" fill="#0B2333" fontFamily="var(--display)">7.4</text>
@@ -405,7 +405,7 @@ function TestSetup({ initial }: { initial?: CategoryId }) {
 
       <div className={`card dev-strip ${connected ? 'on' : ''}`}>
         <Icon name="bt" />
-        <div><b>{connected ? device.device?.name : 'No device connected'}</b><span className="muted small">{connected ? 'Sensors ready' : 'Connect the AquaCheck probe to start'}</span></div>
+        <div><b>{connected ? device.device?.name : 'No device connected'}</b><span className="muted small">{connected ? 'Sensors ready' : 'Connect the Water Checker probe to start'}</span></div>
         {connected ? <span className="row-end"><Signal rssi={device.rssi} /><Battery pct={device.battery} /></span> : <button className="btn sm" onClick={quickConnect} disabled={connecting}>{connecting ? 'Connecting…' : 'Quick connect demo'}</button>}
       </div>
 
@@ -781,7 +781,7 @@ function HistoryScreen() {
     const rows = [['sample_id', 'name', 'category', 'date_time', 'mode', 'location', 'stage', 'ph', 'tds_mg_l', 'turbidity_ntu', 'ph_min', 'ph_max', 'tds_max', 'turb_max', 'reference', 'overall', 'stable']];
     list.forEach(({ s, a }) => rows.push([s.id, s.name, s.category, new Date(s.createdAt).toISOString(), s.mode.toUpperCase(), s.location || '', s.stage || '', String(s.readings.ph ?? ''), String(s.readings.tds ?? ''), String(s.readings.turbidity ?? ''), String(s.limits.phMin), String(s.limits.phMax), String(s.limits.tdsMax), String(s.limits.turbMax), s.presetLabel, STATUS_META[a.overall].label, String(s.stable)]));
     const csv = rows.map(r => r.map(v => /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v).join(',')).join('\n');
-    await offerFile(`aquacheck-history-${new Date().toISOString().slice(0, 10)}.csv`, csv, toast);
+    await offerFile(`water-checker-history-${new Date().toISOString().slice(0, 10)}.csv`, csv, toast);
   };
   return (
     <div className="page">
@@ -891,8 +891,8 @@ function DeviceScreen() {
         <button className={mode === 'demo' ? 'on' : ''} onClick={() => setMode('demo')}>Demo mode</button>
         <button className={mode === 'device' ? 'on' : ''} onClick={() => setMode('device')}>Real device (Bluetooth)</button>
       </div>
-      {mode === 'demo' ? <div className="banner"><Icon name="info" size={18} /><p className="small">Demo mode simulates an AquaCheck ESP32. Every reading it produces is generated in this page and labelled DEMO. Nothing comes from a real sensor.</p></div>
-        : <div className={`banner ${bleOk ? '' : 'warn'}`}><Icon name={bleOk ? 'bt' : 'alert'} size={18} /><p className="small">{bleOk ? 'Web Bluetooth is available. Power on the AquaCheck probe and tap Scan. Your phone will ask for Bluetooth permission and show a device picker.' : 'Web Bluetooth isn’t available in this view (browsers block it inside embedded pages and on iOS). Use Demo mode here; the Bluetooth adapter is built in for when the app runs as a standalone web app in Chrome or Edge.'}</p></div>}
+      {mode === 'demo' ? <div className="banner"><Icon name="info" size={18} /><p className="small">Demo mode simulates an Water Checker ESP32. Every reading it produces is generated in this page and labelled DEMO. Nothing comes from a real sensor.</p></div>
+        : <div className={`banner ${bleOk ? '' : 'warn'}`}><Icon name={bleOk ? 'bt' : 'alert'} size={18} /><p className="small">{bleOk ? 'Web Bluetooth is available. Power on the Water Checker probe and tap Scan. Your phone will ask for Bluetooth permission and show a device picker.' : 'Web Bluetooth isn’t available in this view (browsers block it inside embedded pages and on iOS). Use Demo mode here; the Bluetooth adapter is built in for when the app runs as a standalone web app in Chrome or Edge.'}</p></div>}
 
       <div className={`card dev-hero ${device.state}`}>
         <div className="radar"><span /><span /><span /><Icon name="bt" size={28} /></div>
@@ -1000,7 +1000,7 @@ function ReportView({ sample }: { sample: Sample }) {
     try {
       if (typeof PDFLib === 'undefined') throw new Error('PDF library failed to load');
       const bytes = await buildPdf(sample, a, store.samples.some(s => s.id === sample.id) ? store.samples : [...store.samples, sample], store.settings);
-      await offerFile(`AquaCheck ${sample.id}.pdf`, bytes, toast);
+      await offerFile(`Water Checker ${sample.id}.pdf`, bytes, toast);
     } catch (e: any) { toast('Couldn’t build the PDF: ' + (e?.message || 'error'), 'warn'); }
     setBusy(false);
   };
@@ -1008,7 +1008,7 @@ function ReportView({ sample }: { sample: Sample }) {
     <div className="page narrow">
       <BackBar title="Report" right={<button className="btn sm primary" onClick={download} disabled={busy}><Icon name="download" size={16} />{busy ? 'Building…' : 'Download PDF'}</button>} />
       <article className="report card">
-        <header className="rp-head"><div className="brand"><span className="logo"><Icon name="drop" size={18} /></span><div><b>AquaCheck AI</b><span>Water Quality Test Report</span></div></div><DemoTag mode={sample.mode} /></header>
+        <header className="rp-head"><div className="brand"><span className="logo"><Icon name="drop" size={18} /></span><div><b>Water Checker</b><span>Water Quality Test Report</span></div></div><DemoTag mode={sample.mode} /></header>
         <div className="rp-fields">{[['Sample', sample.name], ['Sample ID', sample.id], ['Date & time', fmtDate(sample.createdAt)], ['Category', catById(sample.category).name], ['Testing mode', sample.mode === 'demo' ? 'Demo (simulated ESP32)' : 'Real device'], ['Reference', sample.presetLabel], ...(sample.location ? [['Location', sample.location]] : [])].map(([l, v]) => <div key={l}><small>{l}</small><b>{v}</b></div>)}</div>
         <div className={`rp-verdict t-${STATUS_META[a.overall].tone}`}><b>{a.title}</b><p>{a.potabilityNote || a.summary}</p></div>
         <div className="table-wrap"><table><thead><tr><th>Parameter</th><th>Reading</th><th>Reference limit</th><th>Status</th></tr></thead><tbody>{a.params.map(p => <tr key={p.key}><td>{p.label}</td><td className="mono">{fmt(p.key, p.value)} {unitOf(p.key)}</td><td>{p.rangeText}</td><td><Pill status={p.status} small /></td></tr>)}</tbody></table></div>
@@ -1106,10 +1106,10 @@ function Profile() {
   const lc = catById(limCat), cur = s.limits[limCat];
   const setLim = (p: Partial<Limits>) => set({ limits: { ...s.limits, [limCat]: { ...cur, limits: { ...cur.limits, ...p } } } });
   const fileRef = useRef(null);
-  const exportAll = () => offerFile(`aquacheck-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(store, null, 2), toast);
+  const exportAll = () => offerFile(`water-checker-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(store, null, 2), toast);
   const importAll = (e: any) => {
     const f = e.target.files?.[0]; if (!f) return; const rd = new FileReader();
-    rd.onload = () => { try { const d = JSON.parse(String(rd.result)); if (!Array.isArray(d.samples)) throw 0; setStore(st => ({ ...st, samples: d.samples, calibrations: d.calibrations || st.calibrations })); toast(`Imported ${d.samples.length} samples`); } catch { toast('That file isn’t an AquaCheck backup', 'warn'); } };
+    rd.onload = () => { try { const d = JSON.parse(String(rd.result)); if (!Array.isArray(d.samples)) throw 0; setStore(st => ({ ...st, samples: d.samples, calibrations: d.calibrations || st.calibrations })); toast(`Imported ${d.samples.length} samples`); } catch { toast('That file isn’t an Water Checker backup', 'warn'); } };
     rd.readAsText(f); e.target.value = '';
   };
   const lastCal = (k: ParamKey) => store.calibrations.filter(c => c.sensor === k).sort((a, b) => b.at - a.at)[0];
@@ -1133,7 +1133,7 @@ function Profile() {
           <button className="btn sm" onClick={() => open({ name: 'device' })}>Open device connection <Icon name="right" size={16} /></button></div>
 
         <div className="card set" id="p-cal"><h3><Icon name="target" size={18} />Sensor calibration</h3>
-          <p className="muted small">Guided calibration with certified buffers and standards. AquaCheck never invents calibration values; it records what the probe reads.</p>
+          <p className="muted small">Guided calibration with certified buffers and standards. Water Checker never invents calibration values; it records what the probe reads.</p>
           {(['ph', 'tds', 'turbidity'] as ParamKey[]).map(k => { const c = lastCal(k); return <div key={k} className="set-r"><span>{PARAM_META[k].label}<small>{c ? `Last: ${fmtDate(c.at)} · ${c.points.length} points${c.mode === 'demo' ? ' · demo' : ''}` : 'Not calibrated'}</small></span><button className="btn sm" onClick={() => open({ name: 'calibrate', sensor: k })}>Calibrate</button></div>; })}</div>
 
         <div className="card set" id="p-lim"><h3><Icon name="sliders" size={18} />Reference limits</h3>
@@ -1152,7 +1152,7 @@ function Profile() {
           <div className="set-r"><span>Turbidity unit<small>NTU, from a calibrated nephelometric sensor.</small></span><b>NTU</b></div></div>
 
         <div className="card set" id="p-not"><h3><Icon name="bell" size={18} />Notifications</h3>
-          <p className="muted small">In-app alerts while AquaCheck is open.</p>
+          <p className="muted small">In-app alerts while Water Checker is open.</p>
           {[['notifyStable', 'Readings stable', 'When a live test is ready to analyse'], ['notifyOutside', 'Outside limits', 'When a result exceeds configured limits'], ['notifyCalibration', 'Calibration reminders', 'When a probe has no calibration on record']].map(([k, l, d]: any) => <div key={k} className="set-r"><span>{l}<small>{d}</small></span><label className="toggle"><input type="checkbox" id={`n-${k}`} checked={(s as any)[k]} onChange={(e: any) => set({ [k]: e.target.checked } as any)} /><span /></label></div>)}</div>
 
         <div className="card set" id="p-data"><h3><Icon name="db" size={18} />Data management</h3>
@@ -1166,7 +1166,7 @@ function Profile() {
             : <div className="btn-row wrap"><button className="btn sm ghost" onClick={() => setConfirmClear('demo')}><Icon name="refresh" size={16} />Restore demo data</button><button className="btn sm ghost danger-t" onClick={() => setConfirmClear('clear')}><Icon name="trash" size={16} />Clear all data</button></div>}
         </div>
       </div>
-      <p className="muted small center">AquaCheck AI prototype · Analysis engine v1.0 · Results are screening indicators, not laboratory certificates.</p>
+      <p className="muted small center">Water Checker prototype · Analysis engine v1.0 · Results are screening indicators, not laboratory certificates.</p>
     </div>
   );
 }
@@ -1237,7 +1237,7 @@ function App() {
     <AppCtx.Provider value={ctx}>
       <div className="shell">
         <aside className="sidebar">
-          <div className="brand"><span className="logo"><Icon name="drop" size={20} /></span><div><b>AquaCheck <em>AI</em></b><span>Water quality analyzer</span></div></div>
+          <div className="brand"><span className="logo"><Icon name="drop" size={20} /></span><div><b>Water <em>Checker</em></b><span>Water quality analyzer</span></div></div>
           <nav>{ROUTES.map(r => <button key={r.id} className={`nav-i${route === r.id && !top ? ' on' : ''}`} onClick={() => go(r.id)}><Icon name={r.icon} />{r.label}</button>)}</nav>
           <button className="nav-i ai-btn" onClick={() => open({ name: 'ai' })}><Icon name="spark" />Aqua AI</button>
           <div className="side-dev" onClick={() => open({ name: 'device' })} role="button" tabIndex={0} onKeyDown={(e: any) => e.key === 'Enter' && open({ name: 'device' })}>
@@ -1246,7 +1246,7 @@ function App() {
         </aside>
         <main className="main" ref={mainRef}>
           <div className="topbar">
-            <div className="brand sm"><span className="logo"><Icon name="drop" size={16} /></span><b>AquaCheck <em>AI</em></b></div>
+            <div className="brand sm"><span className="logo"><Icon name="drop" size={16} /></span><b>Water <em>Checker</em></b></div>
             <div className="tb-r">
               {mode === 'demo' && <span className="demo-tag">DEMO MODE</span>}
               <button className="icon-btn" aria-label="Open Aqua AI" onClick={() => open({ name: 'ai' })}><Icon name="spark" /></button>

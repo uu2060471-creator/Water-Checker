@@ -1,5 +1,5 @@
 /* =====================================================================
-   AquaCheck AI — domain layer (no UI)
+   Water Checker — domain layer (no UI)
    Types · sample categories · analysis engine · device service ·
    storage · demo data · rule-based assistant · PDF report
    ===================================================================== */
@@ -360,7 +360,7 @@ class DemoDeviceService implements DeviceService {
   stopStream() { clearInterval(this.timer); this.timer = null; }
 }
 
-/** Web Bluetooth adapter for the AquaCheck ESP32 firmware.
+/** Web Bluetooth adapter for the Water Checker ESP32 firmware.
  *  Expected GATT layout (set in firmware): service AQUA_SERVICE, one notify
  *  characteristic AQUA_READINGS sending UTF-8 "ph,tds,ntu" and an optional
  *  standard Battery Service. Untested against hardware in this prototype. */
@@ -382,7 +382,7 @@ class BleDeviceService implements DeviceService {
     try {
       this.dev = await (navigator as any).bluetooth.requestDevice({ filters: [{ namePrefix: 'AquaCheck' }], optionalServices: [AQUA_SERVICE, 'battery_service'] });
       this.set({ state: 'idle' });
-      return [{ id: this.dev.id, name: this.dev.name || 'AquaCheck device', rssi: -60, simulated: false }];
+      return [{ id: this.dev.id, name: this.dev.name || 'Water Checker device', rssi: -60, simulated: false }];
     } catch (e: any) { this.set({ state: 'error', error: e?.message || 'Bluetooth scan was cancelled or blocked.' }); throw e; }
   }
   async connect(d: DeviceInfo) {
@@ -429,7 +429,7 @@ class NativeBleDeviceService implements DeviceService {
       await B.initialize();
       const d = await B.requestDevice({ namePrefix: 'AquaCheck', optionalServices: [AQUA_SERVICE, '0000180f-0000-1000-8000-00805f9b34fb'] });
       this.set({ state: 'idle' });
-      return [{ id: d.deviceId, name: d.name || 'AquaCheck device', rssi: -60, simulated: false }];
+      return [{ id: d.deviceId, name: d.name || 'Water Checker device', rssi: -60, simulated: false }];
     } catch (e: any) { this.set({ state: 'error', error: 'No device selected or Bluetooth permission was refused. Turn Bluetooth on, allow the permission, and make sure the probe is powered.' }); throw e; }
   }
   async connect(d: DeviceInfo) {
@@ -576,22 +576,22 @@ function ruleAnswer(q: string, ctx?: { sample: Sample; a: Assessment }): AiAnswe
   }
   if (/reuse|wastewater|effluent|sewage/.test(t)) return { source: 'rules', text: 'Assessing treated wastewater for reuse is a step-by-step process. pH, TDS and turbidity are useful first screens, but they are not enough on their own.', bullets: [
     'Define the intended reuse (toilet flushing, landscaping, irrigation, industrial cooling); each has different requirements under local regulations.',
-    'Measure treatment performance by testing influent and effluent from the same batch. AquaCheck shows the change in turbidity and TDS between them.',
+    'Measure treatment performance by testing influent and effluent from the same batch. Water Checker shows the change in turbidity and TDS between them.',
     'Add BOD, COD, total suspended solids, nutrients and faecal indicator bacteria (e.g. faecal coliforms or E. coli).',
     'Use an accredited lab for compliance results and follow the conditions in your permit.'] };
   if (/differ|compare|lake.*drink|drink.*lake/.test(t)) return { source: 'rules', text: 'The same three readings mean different things depending on the water and its use:', bullets: [
     'Drinking water: compared with drinking-water references (e.g. BIS IS 10500). Passing these three never proves the water is safe to drink.',
     'Wastewater: used to screen pollution load and treatment performance; reuse depends on BOD, COD, solids and pathogens too.',
     'Lake and river water: compared with ecological or designated-use references; trends at a fixed site matter more than a single reading.',
-    'That is why AquaCheck lets you choose and edit reference limits for each category and intended use.'] };
-  if (/safe|drink|potab/.test(t)) return { source: 'rules', text: 'AquaCheck cannot tell you whether water is safe to drink.', bullets: [
+    'That is why Water Checker lets you choose and edit reference limits for each category and intended use.'] };
+  if (/safe|drink|potab/.test(t)) return { source: 'rules', text: 'Water Checker cannot tell you whether water is safe to drink.', bullets: [
     'pH, TDS and turbidity within limits only means those three parameters meet the selected reference.',
     'Safety also depends on bacteria, viruses, heavy metals, nitrate, fluoride, pesticides and more, which these sensors do not measure.',
     'Use an accredited laboratory for a potability test.'] };
   return { source: 'rules', text: 'I can explain pH, TDS and turbidity, what unusual readings may point to, what to test next, and how assessments differ between drinking water, wastewater and lakes. Try one of the suggested questions.' };
 }
 
-const LIVE_AI_RULES = `You are Aqua AI inside the AquaCheck water-quality app. Answer in under 170 words, plain text, short paragraphs or "- " bullets.
+const LIVE_AI_RULES = `You are Aqua AI inside the Water Checker water-quality app. Answer in under 170 words, plain text, short paragraphs or "- " bullets.
 Rules: Never say water is safe to drink based on pH, TDS or turbidity; potability needs microbiological and wider chemical testing. Never name specific contaminants as present based only on these readings. TDS does not identify individual minerals. Do not recommend chemical dosing amounts or household neutralisers; suggest validated treatment chosen after lab analysis. A phone camera cannot measure NTU without validated calibration. If the readings are labelled DEMO, say they are simulated.`;
 
 // ---------- PDF report (pdf-lib) ----------
@@ -619,7 +619,7 @@ async function buildPdf(sample: Sample, a: Assessment, history: Sample[], settin
   // Header band
   page.drawRectangle({ x: 0, y: 841.89 - 92, width: W, height: 92, color: C.deep });
   page.drawCircle({ x: M + 14, y: 841.89 - 46, size: 14, color: C.aqua });
-  text('AquaCheck AI', M + 36, 841.89 - 44, 18, bold, rgb(1, 1, 1));
+  text('Water Checker', M + 36, 841.89 - 44, 18, bold, rgb(1, 1, 1));
   text('Water Quality Test Report', M + 36, 841.89 - 62, 10, font, rgb(0.75, 0.9, 0.95));
   const modeLabel = sample.mode === 'demo' ? 'DEMO - SIMULATED READINGS' : 'REAL DEVICE';
   const mw = bold.widthOfTextAtSize(modeLabel, 9) + 16;
@@ -693,7 +693,7 @@ async function buildPdf(sample: Sample, a: Assessment, history: Sample[], settin
   const dh = dl.length * 10 + 16;
   page.drawRectangle({ x: M, y: 46, width: W - 2 * M, height: dh, color: C.soft });
   dl.forEach((ln, i) => text(ln, M + 10, 46 + dh - 14 - i * 10, 8, i === 0 ? font : font, C.muted));
-  text(`Generated by AquaCheck AI - ${fmtDate(Date.now())} - ${settings.name}${settings.org ? ', ' + settings.org : ''}`, M, 28, 7.5, font, C.muted);
+  text(`Generated by Water Checker - ${fmtDate(Date.now())} - ${settings.name}${settings.org ? ', ' + settings.org : ''}`, M, 28, 7.5, font, C.muted);
   text('Page 1 of 1', W - M - 40, 28, 7.5, font, C.muted);
   return await doc.save();
 }
@@ -820,6 +820,6 @@ function treatmentGuide(r: Readings, category: CategoryId, l: Limits): GuideSect
     '6. Maintain the treatment (filters, media, UV lamps), re-test after any change, and test again every season.'] : [
     'Get a lab test for total coliforms and E. coli, and a chemical panel (lead, arsenic, nitrate, and fluoride for groundwater).',
     category === 'lake' || category === 'river' || category === 'rain' ? 'Untreated surface or stored rainwater should be filtered and disinfected before drinking, even when these three readings are fine.' : 'Clean storage tanks and taps regularly and keep the container covered.',
-    'Re-test with AquaCheck after rain, plumbing work or any change in taste, smell or colour.'] });
+    'Re-test with Water Checker after rain, plumbing work or any change in taste, smell or colour.'] });
   return out;
 }
