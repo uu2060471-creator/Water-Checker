@@ -18,7 +18,10 @@ jobs:
       - run: npm install
       - run: npm run build
       - run: |
+                - run: |
           npx cap add android
+          find android/app/src/main/res -name 'splash.png' -delete
+          unzip -o water-checker-icons.zip -d android/app/src/main
           npx cap sync android
       - working-directory: android
         run: |
