@@ -1,0 +1,6 @@
+{
+  "appId": "com.aquacheck.app",
+  "appName": "AquaCheck AI",
+  "webDir": "www",
+  "android": { "allowMixedContent": false }
+}
