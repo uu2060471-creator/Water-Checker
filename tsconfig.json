@@ -1,2 +1,15 @@
-{ "compilerOptions": { "target": "es2019", "lib": ["dom","es2020"], "jsx": "react", "outDir": "build", "rootDir": "src", "strict": false, "noImplicitAny": false, "skipLibCheck": true, "removeComments": true, "types": [] },
-  "files": ["src/engine.ts", "src/app.tsx"] }
+{
+  "compilerOptions": {
+    "target": "es2019",
+    "lib": ["dom", "es2020"],
+    "jsx": "react",
+    "outDir": "build",
+    "rootDir": ".",
+    "strict": false,
+    "noImplicitAny": false,
+    "skipLibCheck": true,
+    "removeComments": true,
+    "types": []
+  },
+  "files": ["engine.ts", "app.tsx"]
+}
