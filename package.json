@@ -2,10 +2,8 @@
   "name": "aquacheck-ai",
   "version": "1.0.0",
   "private": true,
-  "description": "AquaCheck AI - smart water quality analyzer (Android app via Capacitor)",
   "scripts": {
-    "build": "tsc -p . && node build.mjs && esbuild native/ble-bridge.js --bundle --format=iife --outfile=www/vendor/ble-bridge.js",
-    "sync": "npm run build && cap sync android"
+    "build": "tsc -p . && node build.mjs && esbuild ble-bridge-src.js --bundle --format=iife --outfile=www/vendor/ble-bridge.js"
   },
   "dependencies": {
     "@capacitor-community/bluetooth-le": "^6.0.0",
