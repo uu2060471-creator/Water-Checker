@@ -428,11 +428,22 @@ class NativeBleDeviceService implements DeviceService {
   async scan(): Promise<DeviceInfo[]> {
     const B = (window as any).BleClient; this.set({ state: 'scanning', error: undefined });
     try {
-      await B.initialize();
-      const d = await B.requestDevice({ namePrefix: 'AquaCheck', optionalServices: [AQUA_SERVICE, '0000180f-0000-1000-8000-00805f9b34fb'] });
+      await B.initialize({ androidNeverForLocation: true });
+      // Ask Android to switch Bluetooth on (one "Allow" tap) instead of making the user do it.
+      try { if (B.isEnabled && !(await B.isEnabled()) && B.enable) await B.enable(); } catch { /* user declined */ }
+      const found = new Map<string, DeviceInfo>();
+      await B.requestLEScan({ namePrefix: 'AquaCheck' }, (r: any) => {
+        const id = r.device?.deviceId; if (!id) return;
+        found.set(id, { id, name: r.localName || r.device?.name || 'Aqualens device', rssi: r.rssi ?? -60, simulated: false });
+      });
+      for (let i = 0; i < 16 && found.size === 0; i++) await wait(500);
+      await wait(600);
+      try { await B.stopLEScan(); } catch { }
+      const list = Array.from(found.values()).sort((x, y) => y.rssi - x.rssi);
+      if (!list.length) { this.set({ state: 'error', error: 'No Aqualens probe found nearby. Check that the probe is powered on and close to the phone, then scan again.' }); return []; }
       this.set({ state: 'idle' });
-      return [{ id: d.deviceId, name: d.name || 'Aqualens device', rssi: -60, simulated: false }];
-    } catch (e: any) { this.set({ state: 'error', error: 'No device selected or Bluetooth permission was refused. Turn Bluetooth on, allow the permission, and make sure the probe is powered.' }); throw e; }
+      return list;
+    } catch (e: any) { try { await B.stopLEScan(); } catch { } this.set({ state: 'error', error: 'Bluetooth could not start. Allow the Bluetooth / Nearby devices permission and let Aqualens turn Bluetooth on when asked.' }); return []; }
   }
   async connect(d: DeviceInfo) {
     const B = (window as any).BleClient; this.set({ state: 'connecting', device: d, error: undefined });
