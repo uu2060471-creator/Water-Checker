@@ -25,12 +25,12 @@ const splashCss = `
 @keyframes sp-fill{to{transform:none}}
 @media (prefers-reduced-motion:reduce){#splash *{animation-duration:.01ms!important;animation-delay:0s!important}}
 `;
-const splashHtml = `<div id="splash"><div class="logo-wrap"><div class="rings"><i></i><i></i><i></i></div><img src="splash_logo.png" alt=""></div><h1>Water <b>Checker</b></h1><p>Smart water quality analyzer</p><div class="bar"><span></span></div></div>`;
+const splashHtml = `<div id="splash"><div class="logo-wrap"><div class="rings"><i></i><i></i><i></i></div><img src="splash_logo.png" alt=""></div><h1>Aqua<b>lens</b></h1><p>Smart water quality analyzer</p><div class="bar"><span></span></div></div>`;
 const splashJs = `<script>setTimeout(function(){var s=document.getElementById('splash');if(!s)return;s.classList.add('hide');setTimeout(function(){s.remove()},700)},2700)</script>`;
 const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#062E48"><title>Water Checker</title>
+<meta name="theme-color" content="#062E48"><title>Aqualens</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap">
 <style>:root{color-scheme:light}body{margin:0;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}img{max-width:100%}

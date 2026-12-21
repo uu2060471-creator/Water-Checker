@@ -1,5 +1,5 @@
 /* =====================================================================
-   Water Checker — UI layer (React). Domain logic lives in engine.ts.
+   Aqualens — UI layer (React). Domain logic lives in engine.ts.
    ===================================================================== */
 declare const React: any;
 declare const ReactDOM: any;
@@ -64,7 +64,6 @@ type SubView =
   | { name: 'device'; returnTo?: SubView }
   | { name: 'setup'; category?: CategoryId }
   | { name: 'live'; cfg: TestConfig }
-  | { name: 'auto' }
   | { name: 'result'; sample: Sample; saved: boolean }
   | { name: 'compare'; ids: string[] }
   | { name: 'ai'; sampleId?: string; question?: string }
@@ -140,13 +139,14 @@ function LineChart({ data, k, band, height = 180, highlightId }: { data: Sample[
   const [cw, setCw] = useState(600);
   useEffect(() => { const el = wrapRef.current; if (!el || typeof ResizeObserver === 'undefined') return; const ro = new ResizeObserver(e => { const w = Math.round(e[0].contentRect.width); if (w > 0) setCw(w); }); ro.observe(el); return () => ro.disconnect(); }, []);
   const pts = data.filter(d => d.readings[k] !== null).sort((a, b) => a.createdAt - b.createdAt);
-  if (pts.length < 2) return <div className="empty small" ref={wrapRef}>Need at least two samples to draw a trend.</div>;
+  if (pts.length < 1) return <div className="empty small" ref={wrapRef}>No readings yet.</div>;
+  const single = pts.length === 1;
   const W = cw, H = height, pl = 42, pr = 14, pt = 14, pb = 26;
   const vals = pts.map(p => p.readings[k] as number);
   let lo = Math.min(...vals, band ? band[0] : Infinity), hi = Math.max(...vals, band ? band[1] : -Infinity);
   if (k !== 'ph') lo = 0; const pad = (hi - lo) * 0.12 || 1; hi += pad; if (k === 'ph') lo = Math.max(0, lo - pad);
   const t0 = pts[0].createdAt, t1 = pts[pts.length - 1].createdAt;
-  const x = (t: number) => pl + ((t - t0) / (t1 - t0 || 1)) * (W - pl - pr);
+  const x = (t: number) => single ? (pl + W - pr) / 2 : pl + ((t - t0) / (t1 - t0 || 1)) * (W - pl - pr);
   const y = (v: number) => pt + (1 - (v - lo) / (hi - lo)) * (H - pt - pb);
   const line = pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.createdAt).toFixed(1)} ${y(p.readings[k] as number).toFixed(1)}`).join(' ');
   const area = `${line} L${x(t1)} ${H - pb} L${x(t0)} ${H - pb}Z`;
@@ -163,9 +163,10 @@ function LineChart({ data, k, band, height = 180, highlightId }: { data: Sample[
         <path d={line} className="ch-line" fill="none" vectorEffect="non-scaling-stroke" />
         {pts.map((p, i) => <circle key={p.id} cx={x(p.createdAt)} cy={y(p.readings[k] as number)} r={p === last || p.id === highlightId ? 5 : 3} className={p === last || p.id === highlightId ? 'ch-dot end' : 'ch-dot'} />)}
         {pts.map((p, i) => <rect key={'h' + i} x={x(p.createdAt) - 14} y={0} width={28} height={H} fill="transparent" onMouseEnter={() => setHover(i)} onClick={() => setHover(i)} />)}
-        <text x={pl} y={H - 6} className="ch-lbl">{fmtDate(t0, false)}</text>
-        <text x={W - pr} y={H - 6} textAnchor="end" className="ch-lbl">{fmtDate(t1, false)}</text>
+        {single ? <text x={(pl + W - pr) / 2} y={H - 6} textAnchor="middle" className="ch-lbl">{fmtDate(t0, false)}</text> : <><text x={pl} y={H - 6} className="ch-lbl">{fmtDate(t0, false)}</text>
+        <text x={W - pr} y={H - 6} textAnchor="end" className="ch-lbl">{fmtDate(t1, false)}</text></>}
       </svg>
+      {single && <p className="muted small">One sample so far. A trend line appears after two or more tests.</p>}
       {hp && <div className="ch-tip" style={{ left: `${(x(hp.createdAt) / W) * 100}%` }}><b>{fmt(k, hp.readings[k])} {unitOf(k)}</b><span>{hp.name}</span><span>{fmtDate(hp.createdAt)}</span></div>}
     </div>
   );
@@ -174,7 +175,7 @@ function LineChart({ data, k, band, height = 180, highlightId }: { data: Sample[
 // ---------- Hero illustration ----------
 function HeroArt({ connected }: { connected: boolean }) {
   return (
-    <svg className="hero-art" viewBox="0 0 320 220" role="img" aria-label="Water Checker sensor probe in a water beaker, linked to a phone over Bluetooth">
+    <svg className="hero-art" viewBox="0 0 320 220" role="img" aria-label="Aqualens sensor probe in a water beaker, linked to a phone over Bluetooth">
       <defs>
         <linearGradient id="wat" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#5FE3E0" stopOpacity=".95" /><stop offset="1" stopColor="#0A6FA8" stopOpacity=".95" /></linearGradient>
         <linearGradient id="glassg" x1="0" x2="1"><stop offset="0" stopColor="#fff" stopOpacity=".35" /><stop offset="1" stopColor="#fff" stopOpacity=".08" /></linearGradient>
@@ -204,7 +205,7 @@ function HeroArt({ connected }: { connected: boolean }) {
         <rect width="98" height="188" rx="18" fill="#0B2333" />
         <rect x="6" y="6" width="86" height="176" rx="13" fill="#F4FAFC" />
         <rect x="36" y="11" width="26" height="5" rx="2.5" fill="#0B2333" />
-        <text x="14" y="36" fontSize="8" fill="#557083" fontFamily="var(--body)">Water Checker</text>
+        <text x="14" y="36" fontSize="8" fill="#557083" fontFamily="var(--body)">Aqualens</text>
         <path d="M22 78a27 27 0 0 1 54 0" fill="none" stroke="#D6E5EC" strokeWidth="7" strokeLinecap="round" />
         <path className="ph-arc" d="M22 78a27 27 0 0 1 44-21" fill="none" stroke="#13B5B1" strokeWidth="7" strokeLinecap="round" />
         <text x="49" y="76" fontSize="13" textAnchor="middle" fontWeight="700" fill="#0B2333" fontFamily="var(--display)">7.4</text>
@@ -234,7 +235,7 @@ function Home() {
       <header className="home-top">
         <div><p className="eyebrow">{greet}</p><h1 className="display">{s.name || 'there'}</h1></div>
         <button className={`conn-chip ${connected ? 'on' : ''}`} onClick={() => open({ name: 'device' })}>
-          <span className="dot" />{connected ? device.device?.name.replace('AquaCheck-ESP32 · ', '') : device.state === 'reconnecting' ? 'Reconnecting…' : 'No device'}
+          <span className="dot" />{connected ? device.device?.name.replace('Aqualens-ESP32 · ', '') : device.state === 'reconnecting' ? 'Reconnecting…' : 'No device'}
           {connected && <Signal rssi={device.rssi} />}
         </button>
       </header>
@@ -245,7 +246,7 @@ function Home() {
           <h2>Test pH, TDS and turbidity in minutes.</h2>
           <p>Choose a sample type, dip the probe and get an assessment against reference limits you control.</p>
           <div className="hero-actions">
-            <button className="btn primary lg" onClick={() => open({ name: 'auto' })}><Icon name="play" size={18} />Start new test</button>
+            <button className="btn primary lg" onClick={() => open({ name: 'setup' })}><Icon name="play" size={18} />Start new test</button>
             <button className="btn glass lg" onClick={() => open({ name: 'device' })}><Icon name="bt" size={18} />{connected ? 'Device settings' : 'Connect device'}</button>
           </div>
           <p className="hero-note"><Icon name="info" size={14} />Demo mode: device and readings are simulated and labelled DEMO.</p>
@@ -260,34 +261,15 @@ function Home() {
         <div className="stat"><span className="stat-l">Average pH</span><b>{avgPh.toFixed(2)}</b><span className="muted small">all categories</span></div>
       </div>
 
-      <Section title="Sample categories" sub="Each mode uses its own reference limits and analysis." action={<button className="link" onClick={() => go('test')}>All modes <Icon name="right" size={16} /></button>}>
-        <div className="cat-scroll">
-          {CATEGORIES.map(c => (
-            <button key={c.id} className="cat-card" style={{ '--cat': c.accent } as any} onClick={() => open({ name: 'setup', category: c.id })}>
-              <CatIcon id={c.id} /><b>{c.short}</b><span>{c.focus[0]}</span>
-            </button>
-          ))}
-        </div>
-      </Section>
-
-      <div className="grid-2">
-        {last && lastA && (
-          <Section title="Latest result">
-            <button className="overview card" onClick={() => open({ name: 'result', sample: last, saved: true })}>
-              <div className="ov-head"><CatIcon id={last.category} /><div><b>{last.name}</b><span className="muted small">{catById(last.category).name} · {relTime(last.createdAt)}</span></div><DemoTag mode={last.mode} /></div>
-              <div className="ov-gauges">{lastA.params.map(p => <div key={p.key} className="ov-g"><Gauge k={p.key} value={p.value} limits={last.limits} status={p.status} size={120} /><span>{p.label}</span></div>)}</div>
-              <div className="ov-foot"><Pill status={lastA.overall} /><span className="muted small">{lastA.title}</span></div>
-            </button>
-          </Section>
-        )}
-        <Section title="Recent tests" action={<button className="link" onClick={() => go('history')}>History <Icon name="right" size={16} /></button>}>
-          <div className="list card">{assessed.slice(0, 5).map(({ x, a }) => <SampleRow key={x.id} s={x} a={a} />)}</div>
+      {last && lastA && (
+        <Section title="Latest result">
+          <button className="overview card" onClick={() => open({ name: 'result', sample: last, saved: true })}>
+            <div className="ov-head"><CatIcon id={last.category} /><div><b>{last.name}</b><span className="muted small">{catById(last.category).name} · {relTime(last.createdAt)}</span></div><DemoTag mode={last.mode} /></div>
+            <div className="ov-gauges">{lastA.params.map(p => <div key={p.key} className="ov-g"><Gauge k={p.key} value={p.value} limits={last.limits} status={p.status} size={120} /><span>{p.label}</span></div>)}</div>
+            <div className="ov-foot"><Pill status={lastA.overall} /><span className="muted small">{lastA.title}</span></div>
+          </button>
         </Section>
-      </div>
-
-      <Section title="Recent activity">
-        <ol className="timeline">{[...store.activity].sort((a, b) => b.at - a.at).slice(0, 6).map((it, i) => <li key={i}><span className={`tl-dot k-${it.kind}`}><Icon name={{ test: 'test', device: 'bt', calibration: 'target', settings: 'sliders' }[it.kind]} size={14} /></span><div><p>{it.text}</p><span className="muted small">{relTime(it.at)}</span></div></li>)}</ol>
-      </Section>
+      )}
     </div>
   );
 }
@@ -317,8 +299,6 @@ function TestHub() {
   return (
     <div className="page">
       <header className="page-h"><h1>New test</h1><p className="muted">Pick what you're testing. Each mode applies its own reference limits, which you can change in Profile → Reference limits.</p></header>
-      <button className="card auto-cta" onClick={() => open({ name: 'auto' })}><span className="logo"><Icon name="spark" size={20} /></span><div><b>Auto-detect and test</b><span className="muted small">Connects the device, works out the water type, shows pH medium and whether it is drinkable.</span></div><Icon name="right" /></button>
-      <h3 className="muted small-h">Or choose the sample type yourself</h3>
       <div className="mode-grid">
         {CATEGORIES.map(c => {
           const lim = store.settings.limits[c.id].limits;
@@ -359,7 +339,7 @@ function TestSetup({ initial }: { initial?: CategoryId }) {
 
   const quickConnect = async () => {
     setConnecting(true);
-    try { const list = await service.scan(); await service.connect(list[0]); toast('Connected to demo device'); if (store.settings.autoStart) open({ name: 'auto' }); } catch { open({ name: 'device' }); }
+    try { const list = await service.scan(); await service.connect(list[0]); toast('Connected to demo device'); } catch { open({ name: 'device' }); }
     setConnecting(false);
   };
   const start = () => {
@@ -405,7 +385,7 @@ function TestSetup({ initial }: { initial?: CategoryId }) {
 
       <div className={`card dev-strip ${connected ? 'on' : ''}`}>
         <Icon name="bt" />
-        <div><b>{connected ? device.device?.name : 'No device connected'}</b><span className="muted small">{connected ? 'Sensors ready' : 'Connect the Water Checker probe to start'}</span></div>
+        <div><b>{connected ? device.device?.name : 'No device connected'}</b><span className="muted small">{connected ? 'Sensors ready' : 'Connect the Aqualens probe to start'}</span></div>
         {connected ? <span className="row-end"><Signal rssi={device.rssi} /><Battery pct={device.battery} /></span> : <button className="btn sm" onClick={quickConnect} disabled={connecting}>{connecting ? 'Connecting…' : 'Quick connect demo'}</button>}
       </div>
 
@@ -426,6 +406,8 @@ function LiveTest({ cfg }: { cfg: TestConfig }) {
   const stableCount = useRef(0);
   const notified = useRef(false);
   const sampleId = useRef(uid());
+  const trace = useRef([] as TracePoint[]);
+  const t0 = useRef(Date.now()), pausedMs = useRef(0), pauseAt = useRef(0);
   const win = store.settings.stabilityWindow, minSec = store.settings.minTestSec;
   const c = catById(cfg.category);
 
@@ -434,6 +416,7 @@ function LiveTest({ cfg }: { cfg: TestConfig }) {
     const off = service.onReading((r: Readings) => {
       buf.current = [...buf.current, r].slice(-win);
       setCur(r);
+      if (r.ph !== null && r.tds !== null && r.turbidity !== null) trace.current = [...trace.current.slice(-1499), { t: Math.round((Date.now() - t0.current - pausedMs.current) / 100) / 10, ph: r.ph, tds: r.tds, turbidity: r.turbidity }];
       const b = buf.current, tg = cfg.scenario.target;
       const st = {
         ph: stdev(b.map(x => x.ph as number)) < 0.035,
@@ -462,8 +445,8 @@ function LiveTest({ cfg }: { cfg: TestConfig }) {
 
   const reconnecting = device.state !== 'connected';
   const togglePause = () => {
-    if (phase === 'paused') { service.startStream(cfg.scenario.target); buf.current = []; stableCount.current = 0; setPhase('running'); }
-    else { service.stopStream(); setPhase('paused'); }
+    if (phase === 'paused') { pausedMs.current += Date.now() - pauseAt.current; service.startStream(cfg.scenario.target); buf.current = []; stableCount.current = 0; setPhase('running'); }
+    else { pauseAt.current = Date.now(); service.stopStream(); setPhase('paused'); }
   };
   const finish = (stable: boolean) => {
     service.stopStream();
@@ -471,7 +454,9 @@ function LiveTest({ cfg }: { cfg: TestConfig }) {
     const avg = (k: ParamKey) => b.length ? b.reduce((t, x) => t + (x[k] as number), 0) / b.length : null;
     const r: Readings = { ph: avg('ph'), tds: avg('tds'), turbidity: avg('turbidity') };
     if (r.ph !== null) r.ph = Math.round(r.ph * 100) / 100; if (r.tds !== null) r.tds = Math.round(r.tds); if (r.turbidity !== null) r.turbidity = Math.round(r.turbidity * 10) / 10;
-    const sample: Sample = { id: sampleId.current, name: cfg.name, category: cfg.category, createdAt: Date.now(), readings: r, limits: cfg.limits, presetLabel: cfg.presetLabel, mode: service.kind, location: cfg.location || undefined, stage: cfg.stage, pairId: cfg.pairId, stable, durationSec: Math.round(elapsed), deviceName: device.device?.name };
+    const step = Math.max(1, Math.ceil(trace.current.length / 150));
+    const tr: TracePoint[] = trace.current.filter((_, i) => i % step === 0 || i === trace.current.length - 1).map(p => ({ t: p.t, ph: Math.round(p.ph * 100) / 100, tds: Math.round(p.tds), turbidity: Math.round(p.turbidity * 100) / 100 }));
+    const sample: Sample = { trace: tr, id: sampleId.current, name: cfg.name, category: cfg.category, createdAt: Date.now(), readings: r, limits: cfg.limits, presetLabel: cfg.presetLabel, mode: service.kind, location: cfg.location || undefined, stage: cfg.stage, pairId: cfg.pairId, stable, durationSec: Math.round(elapsed), deviceName: device.device?.name };
     open({ name: 'result', sample, saved: false });
   };
   const nStable = Object.values(stab).filter(Boolean).length;
@@ -530,116 +515,84 @@ function GuideList({ sections }: { sections: GuideSection[] }) {
     <p className="muted small">General guidance only. Treatment choices, and any dosing, should come from a qualified water-treatment professional using a full laboratory analysis of your water.</p></div>;
 }
 
-// ---------- Auto test: starts on connect, detects type, pH medium, drinkability ----------
-function AutoTest() {
-  const { service, device, store, back, open, toast } = useApp();
-  const [round, setRound] = useState(0);
-  const scenario = useMemo(() => ALL_SCENARIOS[Math.floor(Math.random() * ALL_SCENARIOS.length)], [round]);
-  const [cur, setCur] = useState({ ph: null, tds: null, turbidity: null } as Readings);
-  const [elapsed, setElapsed] = useState(0);
-  const [done, setDone] = useState(false);
-  const [final, setFinal] = useState(null as Readings | null);
-  const [step, setStep] = useState(0); // 0 reading, 1 type, 2 pH medium, 3 drinkability
-  const buf = useRef([] as Readings[]);
-  const stableN = useRef(0);
-  const id = useRef(uid());
-  const connected = device.state === 'connected';
-  const drinkLimits = store.settings.limits.drinking.limits;
-  const [connErr, setConnErr] = useState('');
-  const tryConnect = async () => { setConnErr(''); try { const list = await service.scan(); await service.connect(list[0]); } catch (e: any) { setConnErr(device.error || 'Could not connect.'); } };
-  useEffect(() => { if (!connected && service.kind === 'demo' && device.state === 'idle') tryConnect(); }, []);
+// ---------- Readings graphs & verdicts ----------
+function bandFor(k: ParamKey, l: Limits): [number, number] { return k === 'ph' ? [l.phMin, l.phMax] : [0, k === 'tds' ? l.tdsMax : l.turbMax]; }
 
-  useEffect(() => {
-    buf.current = []; stableN.current = 0; setElapsed(0); setDone(false); setFinal(null); setStep(0);
-    if (!connected) return;
-    service.startStream(scenario.target);
-    const off = service.onReading((r: Readings) => {
-      buf.current = [...buf.current, r].slice(-8); setCur(r);
-      const b = buf.current, tg = scenario.target;
-      const ok = b.length >= 8 && stdev(b.map(x => x.ph as number)) < 0.035 && stdev(b.map(x => x.tds as number)) < Math.max(2.5, (tg.tds as number) * 0.008) && stdev(b.map(x => x.turbidity as number)) < Math.max(0.12, (tg.turbidity as number) * 0.025);
-      stableN.current = ok ? stableN.current + 1 : 0;
-    });
-    const t = setInterval(() => setElapsed((e: number) => e + 0.5), 500);
-    return () => { off(); clearInterval(t); service.stopStream(); };
-  }, [round, connected]);
-
-  useEffect(() => {
-    if (done || !connected) return;
-    if ((elapsed >= 8 && stableN.current >= 3) || elapsed >= 40) {
-      const b = buf.current.slice(-5), avg = (k: ParamKey) => b.reduce((t, x) => t + (x[k] as number), 0) / b.length;
-      setFinal({ ph: Math.round(avg('ph') * 100) / 100, tds: Math.round(avg('tds')), turbidity: Math.round(avg('turbidity') * 10) / 10 });
-      service.stopStream(); setDone(true);
-    }
-  }, [elapsed]);
-
-  useEffect(() => {
-    if (!done) return;
-    const ts = [setTimeout(() => setStep(1), 300), setTimeout(() => setStep(2), 1500), setTimeout(() => setStep(3), 2800)];
-    return () => ts.forEach(clearTimeout);
-  }, [done]);
-
-  // Live estimate once enough readings are in; locked to the final average when done.
-  const shown: Readings = final || cur;
-  const det = detectSampleType(shown);
-  const med = phMedium(shown.ph);
-  const drink = final ? drinkability(final, det ? det.category : 'drinking', drinkLimits) : null;
-  const showType = elapsed >= 3 || done;
-  const fin = () => {
-    if (!final || !det) return;
-    const cat = det.category, def = store.settings.limits[cat];
-    const preset = catById(cat).presets.find(p => p.id === def.presetId);
-    const sample: Sample = { id: id.current, name: `Auto test — ${det.label}`, category: cat, createdAt: Date.now(), readings: final, limits: def.limits, presetLabel: preset?.label || 'Custom', mode: service.kind, stage: cat === 'wastewater' ? (scenario.id === 'eff' ? 'effluent' : 'influent') : 'none', stable: stableN.current >= 3, durationSec: Math.round(elapsed), deviceName: device.device?.name, detected: det.label };
-    open({ name: 'result', sample, saved: false });
-  };
-  const again = () => { id.current = uid(); setRound((r: number) => r + 1); };
-  const progress = done ? 1 : Math.min(0.95, elapsed / 12);
-
-  if (!connected) return (
-    <div className="page narrow"><BackBar title="Auto test" />
-      <div className="card auto-wait"><Icon name="bt" size={28} /><b>{device.state === 'scanning' ? 'Searching for the device…' : device.state === 'connecting' ? 'Connecting…' : 'Device not connected'}</b><p className="muted small">{device.state === 'scanning' || device.state === 'connecting' ? 'The test starts by itself once it connects.' : (connErr || device.error || 'Connect a device and the test starts on its own.')}</p>{device.state !== 'scanning' && device.state !== 'connecting' && <div className="btn-row">{service.kind === 'demo' && <button className="btn primary" onClick={tryConnect}>Connect demo device</button>}<button className="btn" onClick={() => open({ name: 'device' })}>Device options</button></div>}</div></div>);
-
+/** Line chart of one parameter over the seconds of a single test. */
+function TraceChart({ trace, k, band, height = 150 }: { trace: TracePoint[]; k: ParamKey; band?: [number, number]; height?: number }) {
+  const wrapRef = useRef(null);
+  const [cw, setCw] = useState(600);
+  useEffect(() => { const el = wrapRef.current; if (!el || typeof ResizeObserver === 'undefined') return; const ro = new ResizeObserver(e => { const w = Math.round(e[0].contentRect.width); if (w > 0) setCw(w); }); ro.observe(el); return () => ro.disconnect(); }, []);
+  if (trace.length < 2) return <div className="empty small" ref={wrapRef}>Not enough readings were recorded.</div>;
+  const W = cw, H = height, pl = 42, pr = 14, pt = 12, pb = 24;
+  const vals = trace.map(p => p[k]);
+  let lo = Math.min(...vals, band ? band[0] : Infinity), hi = Math.max(...vals, band ? band[1] : -Infinity);
+  const pad = (hi - lo) * 0.12 || 1; hi += pad; lo = k === 'ph' ? Math.max(0, lo - pad) : 0;
+  const t0 = trace[0].t, t1 = trace[trace.length - 1].t;
+  const x = (t: number) => pl + ((t - t0) / (t1 - t0 || 1)) * (W - pl - pr);
+  const y = (v: number) => pt + (1 - (v - lo) / (hi - lo)) * (H - pt - pb);
+  const line = trace.map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)} ${y(p[k]).toFixed(1)}`).join(' ');
+  const area = `${line} L${x(t1)} ${H - pb} L${x(t0)} ${H - pb}Z`;
+  const ticks = [0, 1, 2, 3].map(i => lo + (i / 3) * (hi - lo));
+  const lastP = trace[trace.length - 1];
   return (
-    <div className="page narrow">
-      <BackBar title="Auto test" right={<DemoTag mode={service.kind} />} />
-      <div className="card auto-head">
-        <div className={`pulse ${done ? 'stable' : 'running'}`}><Icon name="drop" size={24} /></div>
-        <div className="lh-txt"><b>{done ? 'Reading complete' : 'Reading the sample…'}</b><span className="muted small">{device.device?.name}</span><span className="mono small">{id.current}</span></div>
-        <div className="lh-time"><span className="mono">{String(Math.floor(elapsed / 60)).padStart(2, '0')}:{String(Math.floor(elapsed % 60)).padStart(2, '0')}</span></div>
+    <div className="chart-wrap" ref={wrapRef}>
+      <svg viewBox={`0 0 ${W} ${H}`} className="chart" width={W} height={H} role="img" aria-label={`${PARAM_META[k].label} during the test`}>
+        <defs><linearGradient id={`tr-${k}`} x1="0" x2="0" y1="0" y2="1"><stop offset="0" className="ch-area-top" /><stop offset="1" className="ch-area-bot" /></linearGradient></defs>
+        {band && <rect x={pl} width={W - pl - pr} y={y(Math.min(band[1], hi))} height={Math.max(0, y(Math.max(band[0], lo)) - y(Math.min(band[1], hi)))} className="ch-band" />}
+        {ticks.map((t, i) => <g key={i}><line x1={pl} x2={W - pr} y1={y(t)} y2={y(t)} className="ch-grid" /><text x={pl - 6} y={y(t) + 4} textAnchor="end" className="ch-lbl">{k === 'ph' ? t.toFixed(1) : Math.round(t)}</text></g>)}
+        <path d={area} fill={`url(#tr-${k})`} />
+        <path d={line} className="ch-line" fill="none" vectorEffect="non-scaling-stroke" />
+        <circle cx={x(lastP.t)} cy={y(lastP[k])} r="5" className="ch-dot end" />
+        <text x={pl} y={H - 6} className="ch-lbl">0 s</text>
+        <text x={W - pr} y={H - 6} textAnchor="end" className="ch-lbl">{Math.round(t1 - t0)} s</text>
+      </svg>
+    </div>
+  );
+}
+
+/** Each reading as a bar against its configured limit, so a single test still gives a graph. */
+function LimitBars({ sample }: { sample: Sample }) {
+  const a = analyze(sample);
+  return (
+    <div className="card limit-bars">
+      {a.params.map(p => {
+        const sc = gaugeScale(p.key, sample.limits, p.value);
+        const pct = (v: number) => Math.max(0, Math.min(100, ((v - sc.min) / (sc.max - sc.min)) * 100));
+        const tone = STATUS_META[p.status].tone;
+        return (
+          <div key={p.key} className="lb-row">
+            <div className="lb-h"><b>{p.label}</b><Pill status={p.status} small /><span className="mono">{fmt(p.key, p.value)} {unitOf(p.key)}</span></div>
+            <div className="lb-track">
+              <i className="lb-band" style={{ left: `${pct(sc.lo)}%`, width: `${pct(sc.hi) - pct(sc.lo)}%` }} />
+              {p.value !== null && <span className={`lb-fill t-${tone}`} style={{ width: `${pct(p.value)}%` }} />}
+              {p.value !== null && <span className="lb-val" style={{ left: `${pct(p.value)}%` }} />}
+            </div>
+            <div className="lb-scale"><span>{sc.min}</span><span>green band = limit {p.key === 'tds' ? p.rangeText.replace('mg/L', UNIT_TDS) : p.rangeText}</span><span>{sc.max}</span></div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function ResultVerdicts({ sample, drinkLimits }: { sample: Sample; drinkLimits: Limits }) {
+  const med = phMedium(sample.readings.ph);
+  const dr = drinkability(sample.readings, sample.category, drinkLimits);
+  return (
+    <div className="res-verdicts">
+      <div className="card">
+        <span className="eyebrow">pH medium</span>
+        {med ? <div className={`medium m-${med.kind}`}><b>{med.label}</b><span>{med.detail}</span>
+          <div className="phbar"><i style={{ left: `${(sample.readings.ph as number) / 14 * 100}%` }} /></div><div className="phbar-l"><span>Acidic</span><span>Neutral 7</span><span>Basic</span></div></div>
+          : <p className="muted small">No valid pH reading, so the medium can’t be shown.</p>}
       </div>
-      <div className="progress-bar"><span style={{ width: `${progress * 100}%` }} /><i className="shimmer" /></div>
-
-      <div className={`card auto-step ${showType ? 'in' : ''}`}>
-        <span className="eyebrow">1 · Water sample type</span>
-        {showType && det ? <div className="auto-type"><CatIcon id={det.category} size={24} /><div><b>{det.label}</b><span className="muted small">{det.reason}</span></div><span className="chip">{det.confidence} confidence</span></div> : <p className="muted small">Detecting from the readings…</p>}
-        {showType && <p className="muted small">{done ? '' : 'Updates as the readings settle. '}This is an estimate from three readings. Different waters can look alike, so change it from the full result if it&#8217;s wrong.</p>}
+      <div className={`card drink k-${dr.kind}`}>
+        <span className="eyebrow">Drinkable?</span>
+        <h2>{dr.title}</h2><p>{dr.subtitle}</p>
+        {dr.reasons.length > 0 && <ul>{dr.reasons.map((r, i) => <li key={i}>{r}</li>)}</ul>}
+        <p className="muted small">Checked against drinking-water limits (pH {drinkLimits.phMin}–{drinkLimits.phMax}, TDS ≤ {drinkLimits.tdsMax}, turbidity ≤ {drinkLimits.turbMax} NTU). These three readings can show water is not drinkable but cannot prove it is safe.{sample.mode === 'demo' ? ' Simulated DEMO readings.' : ''}</p>
       </div>
-
-      <div className="live-gauges">
-        {(['ph', 'tds', 'turbidity'] as ParamKey[]).map(k => (
-          <div key={k} className="card lg-card"><div className="lg-h"><b>{PARAM_META[k].label}</b></div>
-            <Gauge k={k} value={shown[k]} limits={det ? store.settings.limits[det.category].limits : drinkLimits} live={!done} size={170} /></div>
-        ))}
-      </div>
-
-      <div className={`card auto-step ${step >= 2 ? 'in' : ''}`}>
-        <span className="eyebrow">2 · pH medium</span>
-        {step >= 2 && med ? <div className={`medium m-${med.kind}`}><b>{med.label}</b><span>{med.detail}</span>
-          <div className="phbar"><i style={{ left: `${(shown.ph as number) / 14 * 100}%` }} /></div><div className="phbar-l"><span>Acidic</span><span>Neutral 7</span><span>Basic</span></div></div>
-          : <p className="muted small">{done ? 'Working it out…' : 'Shown once readings settle.'}</p>}
-      </div>
-
-      <div className={`card auto-step drink ${drink ? 'k-' + drink.kind : ''} ${step >= 3 ? 'in' : ''}`}>
-        <span className="eyebrow">3 · Drinkable?</span>
-        {step >= 3 && drink ? <>
-          <h2>{drink.title}</h2><p>{drink.subtitle}</p>
-          {drink.reasons.length > 0 && <ul>{drink.reasons.map((r, i) => <li key={i}>{r}</li>)}</ul>}
-          <p className="muted small">Checked against your drinking-water limits (pH {drinkLimits.phMin}&#8211;{drinkLimits.phMax}, TDS &#8804; {drinkLimits.tdsMax}, turbidity &#8804; {drinkLimits.turbMax} NTU). pH, TDS and turbidity can show that water is not drinkable, but they can&#8217;t prove it is safe.{service.kind === 'demo' ? ' These are simulated DEMO readings.' : ''}</p>
-        </> : <p className="muted small">Shown after the pH check.</p>}
-      </div>
-
-      {step >= 3 && final && det && <Section title="How to fix it and make it drinkable"><GuideList sections={treatmentGuide(final, det.category, drinkLimits)} /></Section>}
-
-      {step >= 3 && <div className="btn-row"><button className="btn" onClick={again}><Icon name="refresh" size={18} />Test another sample</button><button className="btn primary" onClick={fin}><Icon name="file" size={18} />Full result &amp; save</button></div>}
     </div>
   );
 }
@@ -669,18 +622,21 @@ function ResultView({ sample, saved: savedInit }: { sample: Sample; saved: boole
     setSaved(true); toast('Result saved to history');
   };
   const del = () => { setStore(s => ({ ...s, samples: s.samples.filter(x => x.id !== sample.id) })); toast('Sample deleted'); back(); };
+  useEffect(() => { if (!savedInit) save(); }, []);
+  const drinkLimits = sample.category === 'drinking' || sample.category === 'borewell' ? sample.limits : store.settings.limits.drinking.limits;
 
   return (
     <div className="page">
-      <BackBar title={saved ? 'Sample detail' : 'Test result'} right={<DemoTag mode={sample.mode} />} />
+      <BackBar title={savedInit ? 'Sample detail' : 'Test result'} right={<DemoTag mode={sample.mode} />} />
       <div className={`res-hero t-${tone}`} style={{ '--cat': c.accent } as any}>
         <div className="rh-top"><CatIcon id={sample.category} size={22} /><div><span className="eyebrow">{c.name}{sample.stage && sample.stage !== 'none' ? ` · ${sample.stage === 'influent' ? 'before treatment' : 'after treatment'}` : ''}</span><h2>{sample.name}</h2></div></div>
         <div className="rh-meta"><span><small>Sample ID</small><b className="mono">{sample.id}</b></span><span><small>Date & time</small><b>{fmtDate(sample.createdAt)}</b></span>{sample.location && <span><small>Location</small><b>{sample.location}</b></span>}<span><small>Reference</small><b>{sample.presetLabel}</b></span><span><small>Mode</small><b>{sample.mode === 'demo' ? 'Demo (simulated)' : 'Real device'}</b></span></div>
         <div className="rh-verdict"><Pill status={a.overall} /><h3>{a.title}</h3><p>{a.summary}</p>{a.potabilityNote && <p className="potability"><Icon name="info" size={16} />{a.potabilityNote}</p>}{!sample.stable && <p className="potability"><Icon name="alert" size={16} />Readings had not stabilised when the test ended ({sample.durationSec}s).</p>}</div>
       </div>
 
+      <ResultVerdicts sample={sample} drinkLimits={drinkLimits} />
+
       <div className="res-actions">
-        {!saved && <button className="btn primary" onClick={save}><Icon name="check" size={18} />Save result</button>}
         <button className="btn" onClick={() => open({ name: 'report', sample })}><Icon name="file" size={18} />Export PDF</button>
         <button className="btn" onClick={() => open({ name: 'compare', ids: [sample.id] })} disabled={!saved}><Icon name="compare" size={18} />Compare samples</button>
         <button className="btn" onClick={() => open({ name: 'ai', sampleId: sample.id })}><Icon name="spark" size={18} />Ask Aqua AI</button>
@@ -700,6 +656,15 @@ function ResultView({ sample, saved: savedInit }: { sample: Sample; saved: boole
         ))}
       </div>
       <ColorKey />
+
+      <Section title="Readings and graphs" sub={sample.trace && sample.trace.length > 1 ? 'How each reading moved during this test. The green band is the configured limit.' : 'Each reading compared with its configured limit.'}>
+        <LimitBars sample={sample} />
+        {sample.trace && sample.trace.length > 1
+          ? <div className="charts">{(['ph', 'tds', 'turbidity'] as ParamKey[]).map(k => (
+            <div key={k} className="card chart-card"><div className="cc-h"><b>{PARAM_META[k].label} during test</b><span className="muted small">{unitOf(k) || 'pH units'} · seconds</span></div>
+              <TraceChart trace={sample.trace as TracePoint[]} k={k} band={bandFor(k, sample.limits)} /></div>))}</div>
+          : <p className="muted small">No live graph was recorded for this sample.</p>}
+      </Section>
 
       {pair && (
         <Section title="Before & after treatment" sub={`Compared with ${pair.name}`}>
@@ -781,7 +746,7 @@ function HistoryScreen() {
     const rows = [['sample_id', 'name', 'category', 'date_time', 'mode', 'location', 'stage', 'ph', 'tds_mg_l', 'turbidity_ntu', 'ph_min', 'ph_max', 'tds_max', 'turb_max', 'reference', 'overall', 'stable']];
     list.forEach(({ s, a }) => rows.push([s.id, s.name, s.category, new Date(s.createdAt).toISOString(), s.mode.toUpperCase(), s.location || '', s.stage || '', String(s.readings.ph ?? ''), String(s.readings.tds ?? ''), String(s.readings.turbidity ?? ''), String(s.limits.phMin), String(s.limits.phMax), String(s.limits.tdsMax), String(s.limits.turbMax), s.presetLabel, STATUS_META[a.overall].label, String(s.stable)]));
     const csv = rows.map(r => r.map(v => /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v).join(',')).join('\n');
-    await offerFile(`water-checker-history-${new Date().toISOString().slice(0, 10)}.csv`, csv, toast);
+    await offerFile(`aqualens-history-${new Date().toISOString().slice(0, 10)}.csv`, csv, toast);
   };
   return (
     <div className="page">
@@ -826,46 +791,83 @@ async function offerFile(filename: string, data: any, toast: (t: string, tone?: 
 // ---------- Analytics ----------
 function Analytics() {
   const { store, open } = useApp();
-  const [cat, setCat] = useState('lake' as CategoryId | 'all');
-  const sites = Array.from(new Set(store.samples.filter(s => cat === 'all' || s.category === cat).map(s => s.location).filter(Boolean))) as string[];
+  const all = useMemo(() => [...store.samples].sort((a: Sample, b: Sample) => b.createdAt - a.createdAt), [store.samples]);
+  const [selId, setSelId] = useState('');
+  const [trendCat, setTrendCat] = useState('');
   const [site, setSite] = useState('');
-  useEffect(() => { setSite(sites[0] && (cat === 'lake' || cat === 'river') ? sites[0] : ''); }, [cat]);
-  const data = store.samples.filter(s => (cat === 'all' || s.category === cat) && (!site || s.location === site));
+  const sel: Sample | undefined = all.find(s => s.id === selId) || all[0];
+  if (!sel) return (
+    <div className="page">
+      <header className="page-h"><h1>Analytics</h1></header>
+      <div className="card auto-wait"><Icon name="chart" size={28} /><b>No tests yet</b><p className="muted small">Run a test and its readings and graphs will appear here.</p><button className="btn primary" onClick={() => open({ name: 'setup' })}><Icon name="play" size={18} />Start new test</button></div>
+    </div>);
+  const a = analyze(sel);
+  const cat = (trendCat || sel.category) as CategoryId | 'all';
+  const sites = Array.from(new Set(all.filter(s => cat === 'all' || s.category === cat).map(s => s.location).filter(Boolean))) as string[];
+  const siteSel = sites.includes(site) ? site : '';
+  const data = all.filter(s => (cat === 'all' || s.category === cat) && (!siteSel || s.location === siteSel));
   const lim = cat === 'all' ? null : store.settings.limits[cat].limits;
-  const assessed = data.map(s => analyze(s));
   const tones = { ok: 0, warn: 0, bad: 0, na: 0 } as Record<string, number>;
-  assessed.forEach(a => tones[STATUS_META[a.overall].tone]++);
+  data.forEach(s => tones[STATUS_META[analyze(s).overall].tone]++);
   const avg = (k: ParamKey) => data.length ? data.reduce((t, s) => t + (s.readings[k] || 0), 0) / data.length : null;
   const byCat = CATEGORIES.map(c => ({ c, n: store.samples.filter(s => s.category === c.id).length }));
   const maxN = Math.max(...byCat.map(x => x.n), 1);
-  const sorted = [...data].sort((a, b) => a.createdAt - b.createdAt);
+  const sorted = [...data].sort((x, y) => x.createdAt - y.createdAt);
   const first = sorted[0], last = sorted[sorted.length - 1];
+  const hasTrace = !!sel.trace && sel.trace.length > 1;
   return (
     <div className="page">
-      <header className="page-h"><h1>Analytics</h1><p className="muted">Trends across your saved samples. Bands show the current reference limits for the selected category.</p></header>
-      <div className="filters">
-        <select id="an-cat" value={cat} onChange={(e: any) => setCat(e.target.value)} aria-label="Category"><option value="all">All categories</option>{CATEGORIES.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
-        <select id="an-site" value={site} onChange={(e: any) => setSite(e.target.value)} aria-label="Location"><option value="">All locations</option>{sites.map(s => <option key={s} value={s}>{s}</option>)}</select>
+      <header className="page-h"><h1>Analytics</h1><p className="muted">Readings and graphs for one test, then trends across your saved samples.</p></header>
+
+      <div className="f"><label className="lbl" htmlFor="an-sample">Sample</label>
+        <select id="an-sample" value={sel.id} onChange={(e: any) => { setSelId(e.target.value); setTrendCat(''); setSite(''); }}>
+          {all.map((s, i) => <option key={s.id} value={s.id}>{i === 0 ? 'Latest: ' : ''}{s.name} · {fmtDate(s.createdAt)}</option>)}
+        </select></div>
+
+      <div className="card an-sel" style={{ '--cat': catById(sel.category).accent } as any}>
+        <div className="ov-head"><CatIcon id={sel.category} /><div><b>{sel.name}</b><span className="muted small">{catById(sel.category).name} · {sel.id} · {fmtDate(sel.createdAt)}</span></div><DemoTag mode={sel.mode} /></div>
+        <div className="an-readings">{a.params.map(p => (
+          <div key={p.key} className={`an-read t-${STATUS_META[p.status].tone}`}>
+            <span className="stat-l">{p.label}</span><b className="mono">{fmt(p.key, p.value)}</b><small>{unitOf(p.key) || 'pH units'}</small>
+            <Pill status={p.status} small /><span className="muted small">limit {p.key === 'tds' ? p.rangeText.replace('mg/L', UNIT_TDS) : p.rangeText}</span>
+          </div>))}</div>
+        <div className="ov-foot"><Pill status={a.overall} /><span className="muted small">{a.title}</span><button className="link" onClick={() => open({ name: 'result', sample: sel, saved: true })}>Full result <Icon name="right" size={16} /></button></div>
       </div>
-      <div className="stats">
-        <div className="stat"><span className="stat-l">Samples</span><b>{data.length}</b><span className="muted small">{data.filter(s => s.mode === 'demo').length} demo</span></div>
-        <div className="stat"><span className="stat-l">Avg pH</span><b>{fmt('ph', avg('ph'))}</b>{first && last && first !== last && <span className="muted small">{((last.readings.ph || 0) - (first.readings.ph || 0)) >= 0 ? '▲' : '▼'} {Math.abs((last.readings.ph || 0) - (first.readings.ph || 0)).toFixed(2)} since first</span>}</div>
-        <div className="stat"><span className="stat-l">Avg TDS</span><b>{fmt('tds', avg('tds'))}</b><span className="muted small">{UNIT_TDS}</span></div>
-        <div className="stat"><span className="stat-l">Avg turbidity</span><b>{fmt('turbidity', avg('turbidity'))}</b><span className="muted small">NTU</span></div>
-      </div>
-      {cat === 'lake' && last && analyze(last).overall === 'outside' && <div className="banner bad"><Icon name="alert" size={18} /><div><b>Pollution warning indicator</b><p className="small">The latest {site ? 'reading at ' + site : 'lake reading'} is outside the configured limits{sorted.length > 2 && (last.readings.turbidity || 0) > (first.readings.turbidity || 0) ? ' and turbidity has risen across the monitoring period' : ''}. Investigate inflows and add dissolved oxygen and nutrient tests.</p></div></div>}
-      <div className="charts">
-        {(['ph', 'tds', 'turbidity'] as ParamKey[]).map(k => (
-          <div key={k} className="card chart-card"><div className="cc-h"><b>{PARAM_META[k].label} history</b><span className="muted small">{unitOf(k) || 'pH units'}</span></div>
-            <LineChart data={data} k={k} band={lim ? (k === 'ph' ? [lim.phMin, lim.phMax] : [0, k === 'tds' ? lim.tdsMax : lim.turbMax]) : undefined} /></div>
-        ))}
-      </div>
+
+      <Section title="Graphs for this sample" sub={hasTrace ? 'How each reading moved during the test. The green band is the configured limit.' : 'Each reading compared with its configured limit.'}>
+        <LimitBars sample={sel} />
+        {hasTrace
+          ? <div className="charts">{(['ph', 'tds', 'turbidity'] as ParamKey[]).map(k => (
+            <div key={k} className="card chart-card"><div className="cc-h"><b>{PARAM_META[k].label} during test</b><span className="muted small">{unitOf(k) || 'pH units'} · seconds</span></div>
+              <TraceChart trace={sel.trace as TracePoint[]} k={k} band={bandFor(k, sel.limits)} /></div>))}</div>
+          : <p className="muted small">No live graph was recorded for this sample. New tests record one automatically.</p>}
+      </Section>
+
+      <Section title="Trends across samples" sub="Pick a category to see how its readings change from test to test.">
+        <div className="filters">
+          <select id="an-cat" value={cat} onChange={(e: any) => { setTrendCat(e.target.value); setSite(''); }} aria-label="Category"><option value="all">All categories</option>{CATEGORIES.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+          <select id="an-site" value={siteSel} onChange={(e: any) => setSite(e.target.value)} aria-label="Location"><option value="">All locations</option>{sites.map(s => <option key={s} value={s}>{s}</option>)}</select>
+        </div>
+        <div className="stats">
+          <div className="stat"><span className="stat-l">Samples</span><b>{data.length}</b><span className="muted small">{data.filter(s => s.mode === 'demo').length} demo</span></div>
+          <div className="stat"><span className="stat-l">Avg pH</span><b>{fmt('ph', avg('ph'))}</b>{first && last && first !== last && <span className="muted small">{((last.readings.ph || 0) - (first.readings.ph || 0)) >= 0 ? '▲' : '▼'} {Math.abs((last.readings.ph || 0) - (first.readings.ph || 0)).toFixed(2)} since first</span>}</div>
+          <div className="stat"><span className="stat-l">Avg TDS</span><b>{fmt('tds', avg('tds'))}</b><span className="muted small">{UNIT_TDS}</span></div>
+          <div className="stat"><span className="stat-l">Avg turbidity</span><b>{fmt('turbidity', avg('turbidity'))}</b><span className="muted small">NTU</span></div>
+        </div>
+        {cat === 'lake' && last && analyze(last).overall === 'outside' && <div className="banner bad"><Icon name="alert" size={18} /><div><b>Pollution warning indicator</b><p className="small">The latest {siteSel ? 'reading at ' + siteSel : 'lake reading'} is outside the configured limits{sorted.length > 2 && (last.readings.turbidity || 0) > (first.readings.turbidity || 0) ? ' and turbidity has risen across the monitoring period' : ''}. Investigate inflows and add dissolved oxygen and nutrient tests.</p></div></div>}
+        <div className="charts">
+          {(['ph', 'tds', 'turbidity'] as ParamKey[]).map(k => (
+            <div key={k} className="card chart-card"><div className="cc-h"><b>{PARAM_META[k].label} history</b><span className="muted small">{unitOf(k) || 'pH units'}</span></div>
+              <LineChart data={data} k={k} band={lim ? bandFor(k, lim) : undefined} highlightId={sel.id} /></div>))}
+        </div>
+      </Section>
+
       <div className="grid-2">
         <Section title="Assessment mix"><div className="card mix">
           <div className="mix-bar">{(['ok', 'warn', 'bad', 'na'] as const).map(t => tones[t] ? <span key={t} className={`t-${t}`} style={{ flex: tones[t] }} title={`${tones[t]}`} /> : null)}</div>
           <div className="mix-key">{[['ok', 'Within limits'], ['warn', 'Caution'], ['bad', 'Outside limits'], ['na', 'Unavailable']].map(([t, l]) => <span key={t}><i className={`t-${t}`} />{l}<b>{tones[t]}</b></span>)}</div>
         </div></Section>
-        <Section title="Tests by category"><div className="card bars">{byCat.map(({ c, n }) => <button key={c.id} className="bar-r" onClick={() => setCat(c.id)}><span>{c.short}</span><div><i style={{ width: `${n / maxN * 100}%`, background: c.accent }} /></div><b>{n}</b></button>)}</div></Section>
+        <Section title="Tests by category"><div className="card bars">{byCat.map(({ c, n }) => <button key={c.id} className="bar-r" onClick={() => { setTrendCat(c.id); setSite(''); }}><span>{c.short}</span><div><i style={{ width: `${n / maxN * 100}%`, background: c.accent }} /></div><b>{n}</b></button>)}</div></Section>
       </div>
       <Section title="Samples in view"><div className="list card">{sorted.slice().reverse().slice(0, 6).map(s => <SampleRow key={s.id} s={s} a={analyze(s)} />)}{!sorted.length && <div className="empty">No samples for this filter.</div>}</div></Section>
     </div>
@@ -880,7 +882,7 @@ function DeviceScreen() {
   const bleOk = bleAvailable();
   const log = (text: string) => setStore(s => ({ ...s, activity: [{ at: Date.now(), kind: 'device' as const, text }, ...s.activity].slice(0, 40) }));
   const scan = async () => { setList([]); try { setList(await service.scan()); } catch { /* status shows error */ } };
-  const connect = async (d: DeviceInfo) => { setBusy(d.id); try { await service.connect(d); toast(`Connected to ${d.name}`); log(`Connected to ${d.name}`); if (store.settings.autoStart) open({ name: 'auto' }); } catch { } setBusy(''); };
+  const connect = async (d: DeviceInfo) => { setBusy(d.id); try { await service.connect(d); toast(`Connected to ${d.name}`); log(`Connected to ${d.name}`); } catch { } setBusy(''); };
   const disconnect = async () => { const n = device.device?.name; await service.disconnect(); toast('Device disconnected'); if (n) log(`Disconnected from ${n}`); };
   useEffect(() => { demoService.autoReconnect = store.settings.autoReconnect; }, [store.settings.autoReconnect]);
   const connected = device.state === 'connected';
@@ -891,8 +893,8 @@ function DeviceScreen() {
         <button className={mode === 'demo' ? 'on' : ''} onClick={() => setMode('demo')}>Demo mode</button>
         <button className={mode === 'device' ? 'on' : ''} onClick={() => setMode('device')}>Real device (Bluetooth)</button>
       </div>
-      {mode === 'demo' ? <div className="banner"><Icon name="info" size={18} /><p className="small">Demo mode simulates an Water Checker ESP32. Every reading it produces is generated in this page and labelled DEMO. Nothing comes from a real sensor.</p></div>
-        : <div className={`banner ${bleOk ? '' : 'warn'}`}><Icon name={bleOk ? 'bt' : 'alert'} size={18} /><p className="small">{bleOk ? 'Web Bluetooth is available. Power on the Water Checker probe and tap Scan. Your phone will ask for Bluetooth permission and show a device picker.' : 'Web Bluetooth isn’t available in this view (browsers block it inside embedded pages and on iOS). Use Demo mode here; the Bluetooth adapter is built in for when the app runs as a standalone web app in Chrome or Edge.'}</p></div>}
+      {mode === 'demo' ? <div className="banner"><Icon name="info" size={18} /><p className="small">Demo mode simulates an Aqualens ESP32. Every reading it produces is generated in this page and labelled DEMO. Nothing comes from a real sensor.</p></div>
+        : <div className={`banner ${bleOk ? '' : 'warn'}`}><Icon name={bleOk ? 'bt' : 'alert'} size={18} /><p className="small">{bleOk ? 'Web Bluetooth is available. Power on the Aqualens probe and tap Scan. Your phone will ask for Bluetooth permission and show a device picker.' : 'Web Bluetooth isn’t available in this view (browsers block it inside embedded pages and on iOS). Use Demo mode here; the Bluetooth adapter is built in for when the app runs as a standalone web app in Chrome or Edge.'}</p></div>}
 
       <div className={`card dev-hero ${device.state}`}>
         <div className="radar"><span /><span /><span /><Icon name="bt" size={28} /></div>
@@ -1000,7 +1002,7 @@ function ReportView({ sample }: { sample: Sample }) {
     try {
       if (typeof PDFLib === 'undefined') throw new Error('PDF library failed to load');
       const bytes = await buildPdf(sample, a, store.samples.some(s => s.id === sample.id) ? store.samples : [...store.samples, sample], store.settings);
-      await offerFile(`Water Checker ${sample.id}.pdf`, bytes, toast);
+      await offerFile(`Aqualens ${sample.id}.pdf`, bytes, toast);
     } catch (e: any) { toast('Couldn’t build the PDF: ' + (e?.message || 'error'), 'warn'); }
     setBusy(false);
   };
@@ -1008,7 +1010,7 @@ function ReportView({ sample }: { sample: Sample }) {
     <div className="page narrow">
       <BackBar title="Report" right={<button className="btn sm primary" onClick={download} disabled={busy}><Icon name="download" size={16} />{busy ? 'Building…' : 'Download PDF'}</button>} />
       <article className="report card">
-        <header className="rp-head"><div className="brand"><span className="logo"><Icon name="drop" size={18} /></span><div><b>Water Checker</b><span>Water Quality Test Report</span></div></div><DemoTag mode={sample.mode} /></header>
+        <header className="rp-head"><div className="brand"><span className="logo"><Icon name="drop" size={18} /></span><div><b>Aqualens</b><span>Water Quality Test Report</span></div></div><DemoTag mode={sample.mode} /></header>
         <div className="rp-fields">{[['Sample', sample.name], ['Sample ID', sample.id], ['Date & time', fmtDate(sample.createdAt)], ['Category', catById(sample.category).name], ['Testing mode', sample.mode === 'demo' ? 'Demo (simulated ESP32)' : 'Real device'], ['Reference', sample.presetLabel], ...(sample.location ? [['Location', sample.location]] : [])].map(([l, v]) => <div key={l}><small>{l}</small><b>{v}</b></div>)}</div>
         <div className={`rp-verdict t-${STATUS_META[a.overall].tone}`}><b>{a.title}</b><p>{a.potabilityNote || a.summary}</p></div>
         <div className="table-wrap"><table><thead><tr><th>Parameter</th><th>Reading</th><th>Reference limit</th><th>Status</th></tr></thead><tbody>{a.params.map(p => <tr key={p.key}><td>{p.label}</td><td className="mono">{fmt(p.key, p.value)} {unitOf(p.key)}</td><td>{p.rangeText}</td><td><Pill status={p.status} small /></td></tr>)}</tbody></table></div>
@@ -1106,10 +1108,10 @@ function Profile() {
   const lc = catById(limCat), cur = s.limits[limCat];
   const setLim = (p: Partial<Limits>) => set({ limits: { ...s.limits, [limCat]: { ...cur, limits: { ...cur.limits, ...p } } } });
   const fileRef = useRef(null);
-  const exportAll = () => offerFile(`water-checker-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(store, null, 2), toast);
+  const exportAll = () => offerFile(`aqualens-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(store, null, 2), toast);
   const importAll = (e: any) => {
     const f = e.target.files?.[0]; if (!f) return; const rd = new FileReader();
-    rd.onload = () => { try { const d = JSON.parse(String(rd.result)); if (!Array.isArray(d.samples)) throw 0; setStore(st => ({ ...st, samples: d.samples, calibrations: d.calibrations || st.calibrations })); toast(`Imported ${d.samples.length} samples`); } catch { toast('That file isn’t an Water Checker backup', 'warn'); } };
+    rd.onload = () => { try { const d = JSON.parse(String(rd.result)); if (!Array.isArray(d.samples)) throw 0; setStore(st => ({ ...st, samples: d.samples, calibrations: d.calibrations || st.calibrations })); toast(`Imported ${d.samples.length} samples`); } catch { toast('That file isn’t an Aqualens backup', 'warn'); } };
     rd.readAsText(f); e.target.value = '';
   };
   const lastCal = (k: ParamKey) => store.calibrations.filter(c => c.sensor === k).sort((a, b) => b.at - a.at)[0];
@@ -1125,7 +1127,6 @@ function Profile() {
 
         <div className="card set" id="p-dev"><h3><Icon name="bt" size={18} />Device & Bluetooth</h3>
           <div className="set-r"><span>Connection mode<small>Demo simulates an ESP32 and labels every reading DEMO.</small></span><div className="seg"><button className={mode === 'demo' ? 'on' : ''} onClick={() => setMode('demo')}>Demo</button><button className={mode === 'device' ? 'on' : ''} onClick={() => setMode('device')}>Bluetooth</button></div></div>
-          <div className="set-r"><span>Auto-start on connect<small>Detect the sample type and show the drinking verdict as soon as a device connects.</small></span><label className="toggle"><input type="checkbox" id="s-autostart" checked={s.autoStart} onChange={(e: any) => set({ autoStart: e.target.checked })} /><span /></label></div>
           <div className="set-r"><span>Auto-reconnect<small>Retry automatically when the link drops.</small></span><label className="toggle"><input type="checkbox" id="s-auto" checked={s.autoReconnect} onChange={(e: any) => set({ autoReconnect: e.target.checked })} /><span /></label></div>
           <div className="set-r"><span>Device name filter<small>Only show devices whose name starts with this.</small></span><input id="s-filter" className="sm-in" value={s.scanFilter} onChange={(e: any) => set({ scanFilter: e.target.value })} /></div>
           <div className="set-r"><span>Minimum test time<small>Seconds before a result can be marked stable.</small></span><input id="s-min" className="sm-in" type="number" min={5} max={60} value={s.minTestSec} onChange={(e: any) => set({ minTestSec: Math.max(5, Math.min(60, +e.target.value || 12)) })} /></div>
@@ -1133,7 +1134,7 @@ function Profile() {
           <button className="btn sm" onClick={() => open({ name: 'device' })}>Open device connection <Icon name="right" size={16} /></button></div>
 
         <div className="card set" id="p-cal"><h3><Icon name="target" size={18} />Sensor calibration</h3>
-          <p className="muted small">Guided calibration with certified buffers and standards. Water Checker never invents calibration values; it records what the probe reads.</p>
+          <p className="muted small">Guided calibration with certified buffers and standards. Aqualens never invents calibration values; it records what the probe reads.</p>
           {(['ph', 'tds', 'turbidity'] as ParamKey[]).map(k => { const c = lastCal(k); return <div key={k} className="set-r"><span>{PARAM_META[k].label}<small>{c ? `Last: ${fmtDate(c.at)} · ${c.points.length} points${c.mode === 'demo' ? ' · demo' : ''}` : 'Not calibrated'}</small></span><button className="btn sm" onClick={() => open({ name: 'calibrate', sensor: k })}>Calibrate</button></div>; })}</div>
 
         <div className="card set" id="p-lim"><h3><Icon name="sliders" size={18} />Reference limits</h3>
@@ -1152,7 +1153,7 @@ function Profile() {
           <div className="set-r"><span>Turbidity unit<small>NTU, from a calibrated nephelometric sensor.</small></span><b>NTU</b></div></div>
 
         <div className="card set" id="p-not"><h3><Icon name="bell" size={18} />Notifications</h3>
-          <p className="muted small">In-app alerts while Water Checker is open.</p>
+          <p className="muted small">In-app alerts while Aqualens is open.</p>
           {[['notifyStable', 'Readings stable', 'When a live test is ready to analyse'], ['notifyOutside', 'Outside limits', 'When a result exceeds configured limits'], ['notifyCalibration', 'Calibration reminders', 'When a probe has no calibration on record']].map(([k, l, d]: any) => <div key={k} className="set-r"><span>{l}<small>{d}</small></span><label className="toggle"><input type="checkbox" id={`n-${k}`} checked={(s as any)[k]} onChange={(e: any) => set({ [k]: e.target.checked } as any)} /><span /></label></div>)}</div>
 
         <div className="card set" id="p-data"><h3><Icon name="db" size={18} />Data management</h3>
@@ -1166,7 +1167,7 @@ function Profile() {
             : <div className="btn-row wrap"><button className="btn sm ghost" onClick={() => setConfirmClear('demo')}><Icon name="refresh" size={16} />Restore demo data</button><button className="btn sm ghost danger-t" onClick={() => setConfirmClear('clear')}><Icon name="trash" size={16} />Clear all data</button></div>}
         </div>
       </div>
-      <p className="muted small center">Water Checker prototype · Analysis engine v1.0 · Results are screening indicators, not laboratory certificates.</p>
+      <p className="muted small center">Aqualens prototype · Analysis engine v1.0 · Results are screening indicators, not laboratory certificates.</p>
     </div>
   );
 }
@@ -1221,7 +1222,6 @@ function App() {
       case 'device': view = <DeviceScreen />; break;
       case 'setup': view = <TestSetup initial={top.category} />; break;
       case 'live': view = <LiveTest cfg={top.cfg} />; break;
-      case 'auto': view = <AutoTest />; break;
       case 'result': view = <ResultView key={top.sample.id} sample={top.sample} saved={top.saved} />; break;
       case 'compare': view = <Compare ids={top.ids} />; break;
       case 'ai': view = <AquaAI sampleId={top.sampleId} question={top.question} />; break;
@@ -1237,7 +1237,7 @@ function App() {
     <AppCtx.Provider value={ctx}>
       <div className="shell">
         <aside className="sidebar">
-          <div className="brand"><span className="logo"><Icon name="drop" size={20} /></span><div><b>Water <em>Checker</em></b><span>Water quality analyzer</span></div></div>
+          <div className="brand"><span className="logo"><Icon name="drop" size={20} /></span><div><b>Aqua<em>lens</em></b><span>Water quality analyzer</span></div></div>
           <nav>{ROUTES.map(r => <button key={r.id} className={`nav-i${route === r.id && !top ? ' on' : ''}`} onClick={() => go(r.id)}><Icon name={r.icon} />{r.label}</button>)}</nav>
           <button className="nav-i ai-btn" onClick={() => open({ name: 'ai' })}><Icon name="spark" />Aqua AI</button>
           <div className="side-dev" onClick={() => open({ name: 'device' })} role="button" tabIndex={0} onKeyDown={(e: any) => e.key === 'Enter' && open({ name: 'device' })}>
@@ -1246,7 +1246,7 @@ function App() {
         </aside>
         <main className="main" ref={mainRef}>
           <div className="topbar">
-            <div className="brand sm"><span className="logo"><Icon name="drop" size={16} /></span><b>Water <em>Checker</em></b></div>
+            <div className="brand sm"><span className="logo"><Icon name="drop" size={16} /></span><b>Aqua<em>lens</em></b></div>
             <div className="tb-r">
               {mode === 'demo' && <span className="demo-tag">DEMO MODE</span>}
               <button className="icon-btn" aria-label="Open Aqua AI" onClick={() => open({ name: 'ai' })}><Icon name="spark" /></button>
